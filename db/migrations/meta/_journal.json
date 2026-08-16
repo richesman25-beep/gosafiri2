@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1785859921750,
+      "tag": "0000_parched_gwen_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1785860033411,
+      "tag": "0001_jittery_northstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1785978502234,
+      "tag": "0002_loving_dark_phoenix",
+      "breakpoints": true
+    }
+  ]
+}
