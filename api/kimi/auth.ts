@@ -1,10 +1,10 @@
 import type { Context } from "hono";
-import { setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import * as jose from "jose";
 import * as cookie from "cookie";
 import { env } from "../lib/env";
 import { getSessionCookieOptions } from "../lib/cookies";
-import { Session } from "@contracts/constants";
+import { Paths, Session } from "@contracts/constants";
 import { Errors } from "@contracts/errors";
 import { signSessionToken, verifySessionToken } from "./session";
 import { users as kimiUsers } from "./platform";
@@ -30,25 +30,23 @@ async function exchangeAuthCode(
   });
 
   if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`Token exchange failed (${resp.status}): ${text}`);
+    throw new Error(`Token exchange failed (${resp.status})`);
   }
 
   return resp.json() as Promise<TokenResponse>;
 }
 
-const jwks = jose.createRemoteJWKSet(
-  new URL(`${env.kimiAuthUrl}/api/.well-known/jwks.json`),
-);
+let jwks: ReturnType<typeof jose.createRemoteJWKSet> | undefined;
 
 async function verifyAccessToken(
   accessToken: string,
 ): Promise<{ userId: string; clientId: string }> {
+  jwks ??= jose.createRemoteJWKSet(new URL("/api/.well-known/jwks.json", env.kimiAuthUrl));
   const { payload } = await jose.jwtVerify(accessToken, jwks);
   const userId = payload.user_id as string;
   const clientId = payload.client_id as string;
-  if (!userId) {
-    throw new Error("user_id missing from access token");
+  if (typeof userId !== "string" || !userId || clientId !== env.appId) {
+    throw new Error("Invalid OAuth token claims");
   }
   return { userId, clientId };
 }
@@ -57,11 +55,10 @@ export async function authenticateRequest(headers: Headers) {
   const cookies = cookie.parse(headers.get("cookie") || "");
   const token = cookies[Session.cookieName];
   if (!token) {
-    console.warn("[auth] No session cookie found in request.");
     throw Errors.forbidden("Invalid authentication token.");
   }
   const claim = await verifySessionToken(token);
-  if (!claim) {
+  if (!claim || claim.clientId !== env.appId) {
     throw Errors.forbidden("Invalid authentication token.");
   }
   const user = await findUserByUnionId(claim.unionId);
@@ -71,30 +68,56 @@ export async function authenticateRequest(headers: Headers) {
   return user;
 }
 
+const stateCookie = "gosafiri_oauth_state";
+
+function oauthConfig() {
+  if (!env.oauthAuthorizeUrl || !env.appOrigin || !env.kimiAuthUrl || !env.kimiOpenUrl
+    || !env.appId || !env.appSecret || !env.databaseUrl) return null;
+
+  const authorize = URL.parse(env.oauthAuthorizeUrl);
+  const origin = URL.parse(env.appOrigin);
+  const issuer = URL.parse(env.kimiAuthUrl);
+  const platform = URL.parse(env.kimiOpenUrl);
+  if (!authorize || !origin || authorize.protocol !== "https:" || authorize.origin !== issuer?.origin
+    || platform?.protocol !== "https:" || (env.isProduction && origin.protocol !== "https:")) return null;
+
+  return { authorize, redirectUri: new URL(Paths.oauthCallback, origin).toString() };
+}
+
+export function startOAuth(c: Context) {
+  const config = oauthConfig();
+  if (!config) return c.redirect("/login?erreur=configuration", 302);
+
+  const state = crypto.randomUUID();
+  setCookie(c, stateCookie, state, {
+    ...getSessionCookieOptions(c.req.raw.headers),
+    sameSite: "Lax",
+    path: Paths.oauthCallback,
+    maxAge: 600,
+  });
+  config.authorize.searchParams.set("response_type", "code");
+  config.authorize.searchParams.set("client_id", env.appId);
+  config.authorize.searchParams.set("redirect_uri", config.redirectUri);
+  config.authorize.searchParams.set("state", state);
+  return c.redirect(config.authorize.toString(), 302);
+}
+
 export function createOAuthCallbackHandler() {
   return async (c: Context) => {
+    const config = oauthConfig();
+    if (!config) return c.json({ error: "OAuth unavailable" }, 503);
+
     const code = c.req.query("code");
     const state = c.req.query("state");
-    const error = c.req.query("error");
-    const errorDescription = c.req.query("error_description");
+    const expectedState = getCookie(c, stateCookie);
+    deleteCookie(c, stateCookie, { path: Paths.oauthCallback });
 
-    if (error) {
-      if (error === "access_denied") {
-        return c.redirect("/", 302);
-      }
-      return c.json(
-        { error, error_description: errorDescription },
-        400,
-      );
-    }
-
-    if (!code || !state) {
-      return c.json({ error: "code and state are required" }, 400);
+    if (!code || !state || state !== expectedState || c.req.query("error")) {
+      return c.redirect("/login?erreur=oauth", 302);
     }
 
     try {
-      const redirectUri = atob(state);
-      const tokenResp = await exchangeAuthCode(code, redirectUri);
+      const tokenResp = await exchangeAuthCode(code, config.redirectUri);
       const { userId } = await verifyAccessToken(tokenResp.access_token);
       const userProfile = await kimiUsers.getProfile(tokenResp.access_token);
       if (!userProfile) {
@@ -119,10 +142,10 @@ export function createOAuthCallbackHandler() {
         maxAge: Session.maxAgeMs / 1000,
       });
 
-      return c.redirect("/", 302);
-    } catch (error) {
-      console.error("[OAuth] Callback failed", error);
-      return c.json({ error: "OAuth callback failed" }, 500);
+      return c.redirect(Paths.login, 302);
+    } catch {
+      console.error("[OAuth] Callback failed");
+      return c.redirect("/login?erreur=oauth", 302);
     }
   };
 }

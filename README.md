@@ -1,73 +1,32 @@
-# React + TypeScript + Vite
+# GoSafiri
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+GoSafiri développe une plateforme de transport pour passagers et chauffeurs indépendants. La branche de restauration rétablit le démarrage web et les écrans de base. Les parcours authentifiés complets exigent une configuration OAuth et MySQL.
 
-Currently, two official plugins are available:
+## Démarrer en développement
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Utilisez Node.js 22.12 ou supérieur. Cette restauration a été vérifiée avec Node.js 24 et npm.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+npm run dev -- --host 0.0.0.0 --strictPort
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Vite écoute sur le port 3000 et sert aussi l'API. L'accueil, les redirections vers la connexion et la procédure publique `/api/trpc/ping` fonctionnent sans compte de service. Les valeurs privées peuvent être renseignées dans un fichier local `.env` à partir de `.env.example`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm run check
+npm run lint
+npm run test
+npm run build
 ```
+
+Pour démarrer le build complet avec sa configuration serveur, utilisez `npm start`. Consultez les prérequis avant de connecter une base ou de publier le service. [Déploiement](docs/DEPLOYMENT.md)
+
+## Documentation
+
+- [Audit du dépôt et de la PR nº 1](docs/AUDIT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Feuille de route](docs/ROADMAP.md)
+- [Sécurité](docs/SECURITY.md)
+- [Vérifications et résultats](docs/TESTING.md)
+- [Journal des modifications](docs/CHANGELOG.md)
