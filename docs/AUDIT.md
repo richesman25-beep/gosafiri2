@@ -39,3 +39,5 @@ Le README initial est celui du modèle Vite. `npm ci` réussit avec le verrou np
 - **Moyenne.** Session d'un an, cookie intersite hors localhost et aucune limitation générale de débit repérée. Réduire la durée, revoir CSRF/révocation et limiter les appels sensibles.
 
 Analyse défensive du code et du verrou. La propriété du domaine, un fournisseur OAuth actif et une base de test compatible restent à confirmer. Les secrets et les enregistrements existants ne sont pas requis pour examiner le code.
+
+GitHub confirme que la PR nº 1 est ouverte et vise `main` depuis `fix/blank-screen`. Le SHA-256 de l'APK correspond à celui livré dans le dépôt. Le tunnel Cloud refuse la requête vers gosafiri.com avec un statut 403 et la résolution locale n'a renvoyé aucune adresse. Cela ne permet pas d'établir le statut du domaine.

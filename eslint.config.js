@@ -20,4 +20,13 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ["src/components/ui/{badge,button-group,button,form,navigation-menu,select}.tsx"],
+    rules: {
+      "react-refresh/only-export-components": ["error", {
+        allowConstantExport: true,
+        allowExportNames: ["badgeVariants", "buttonGroupVariants", "buttonVariants", "useFormField", "navigationMenuTriggerStyle", "Select", "SelectValue"],
+      }],
+    },
+  },
 ])

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { searchAddress, reverseGeocode, type GeoPlace } from "@/lib/geo";
 import { Input } from "@/components/ui/input";
@@ -26,16 +27,21 @@ export default function AddressInput({
   const boxRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
 
-  useEffect(() => {
-    setText(value?.label ?? "");
-  }, [value?.label]);
+  const [previousLabel, setPreviousLabel] = useState(value?.label);
+  if (previousLabel !== value?.label) {
+    setPreviousLabel(value?.label);
+    if (value) setText(value.label);
+  }
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      if (timer.current) clearTimeout(timer.current);
+    };
   }, []);
 
   const onType = (t: string) => {
@@ -43,9 +49,14 @@ export default function AddressInput({
     if (value && t !== value.label) onChange(null);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      const res = await searchAddress(t, near);
-      setSuggestions(res);
-      setOpen(true);
+      try {
+        const res = await searchAddress(t, near);
+        setSuggestions(res);
+        setOpen(true);
+      } catch {
+        setSuggestions([]);
+        toast.error("Recherche d’adresses indisponible.");
+      }
     }, 300);
   };
 
@@ -54,12 +65,17 @@ export default function AddressInput({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const place = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-        if (place) {
-          onChange(place);
-          setText(place.label);
+        try {
+          const place = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+          if (place) {
+            onChange(place);
+            setText(place.label);
+          }
+        } catch {
+          toast.error("Adresse de la position indisponible.");
+        } finally {
+          setLocating(false);
         }
-        setLocating(false);
       },
       () => setLocating(false),
       { timeout: 8000 },

@@ -611,7 +611,7 @@ export const countryRouter = createRouter({
         .update(countries)
         .set(fare)
         .where(eq(countries.code, code.toUpperCase()));
-      if ((res[0] as any)?.affectedRows === 0)
+      if (res[0].affectedRows === 0)
         throw new TRPCError({ code: "NOT_FOUND", message: "Pays introuvable." });
     }),
 

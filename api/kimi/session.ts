@@ -7,6 +7,7 @@ const JWT_ALG = "HS256";
 export async function signSessionToken(
   payload: SessionPayload,
 ): Promise<string> {
+  if (!env.appSecret) throw new Error("Session signing is unavailable");
   const secret = new TextEncoder().encode(env.appSecret);
   return new jose.SignJWT(payload)
     .setProtectedHeader({ alg: JWT_ALG })
@@ -18,8 +19,7 @@ export async function signSessionToken(
 export async function verifySessionToken(
   token: string,
 ): Promise<SessionPayload | null> {
-  if (!token) {
-    console.warn("[session] No token provided for verification.");
+  if (!token || !env.appSecret) {
     return null;
   }
   try {

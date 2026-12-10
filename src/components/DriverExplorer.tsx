@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/providers/trpc";
-import { haversineKm, etaMinutes } from "@/lib/geo";
+import { haversineKm } from "@/lib/geo";
 
 const CITY_KEY = "gosafiri_city";
 
@@ -56,7 +56,7 @@ export default function DriverExplorer() {
           userPos && d.lat != null && d.lng != null
             ? haversineKm(userPos, [d.lat, d.lng])
             : null;
-        return { ...d, distanceKm: dist, eta: dist != null ? etaMinutes(dist) : null };
+        return { ...d, distanceKm: dist };
       }),
     [drivers, userPos],
   );
@@ -173,10 +173,7 @@ export default function DriverExplorer() {
 
                 <div className="flex gap-2 text-xs">
                   {d.distanceKm != null && (
-                    <Badge variant="secondary">{d.distanceKm} km de vous</Badge>
-                  )}
-                  {d.eta != null && (
-                    <Badge variant="secondary">Arrivée ≈ {d.eta} min</Badge>
+                    <Badge variant="secondary">{d.distanceKm.toFixed(1)} km à vol d’oiseau</Badge>
                   )}
                   <Badge className={d.status === "online"
                     ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"

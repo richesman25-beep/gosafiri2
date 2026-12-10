@@ -14,18 +14,18 @@ export type NavItem = { id: string; label: string; icon: ReactNode };
 
 export default function DashboardLayout({
   title,
-  items,
+  items = [],
   active,
   onSelect,
   children,
 }: {
   title: string;
-  items: NavItem[];
-  active: string;
-  onSelect: (id: string) => void;
+  items?: NavItem[];
+  active?: string;
+  onSelect?: (id: string) => void;
   children: ReactNode;
 }) {
-  const { user, isLoading, logout } = useAuth({
+  const { user, isLoading, error, logout } = useAuth({
     redirectOnUnauthenticated: true,
     redirectPath: LOGIN_PATH,
   });
@@ -41,6 +41,10 @@ export default function DashboardLayout({
   const markAll = trpc.notification.markAllRead.useMutation({
     onSuccess: () => utils.notification.invalidate(),
   });
+
+  if (error && error.data?.code !== "UNAUTHORIZED") {
+    return <main className="p-6" role="alert">La session est indisponible. <Link className="underline" to="/login">Retour à la connexion</Link></main>;
+  }
 
   if (isLoading || !user) {
     return (
@@ -117,11 +121,11 @@ export default function DashboardLayout({
           </div>
         </div>
         {/* Nav onglets */}
-        <nav className="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto pb-2 -mb-px">
+        {items.length > 0 && <nav className="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto pb-2 -mb-px">
           {items.map((it) => (
             <button
               key={it.id}
-              onClick={() => onSelect(it.id)}
+              onClick={() => onSelect?.(it.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
                 active === it.id
                   ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
@@ -132,7 +136,7 @@ export default function DashboardLayout({
               {it.label}
             </button>
           ))}
-        </nav>
+        </nav>}
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
     </div>

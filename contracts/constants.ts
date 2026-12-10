@@ -10,6 +10,7 @@ export const ErrorMessages = {
 
 export const Paths = {
   login: "/login",
+  oauthStart: "/api/oauth/start",
   oauthCallback: "/api/oauth/callback",
 } as const;
 
